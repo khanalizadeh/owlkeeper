@@ -7,17 +7,17 @@ export function parseTranscript(value) {
   for (const raw of value.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     if (!raw.trim()) continue;
     const columns = raw.split("\t");
-    if (columns.length > 2) throw new Error("Use one French line or one English–French tab-separated pair per turn.");
+    if (columns.length > 2) throw new Error("Use one line of study text or one tab-separated English and study language pair per turn.");
     const [left, right] = columns;
     const en = right === undefined ? "" : left.trim();
-    let fr = (right ?? left).trim();
-    const label = fr.match(speakerLabel);
+    let target = (right ?? left).trim();
+    const label = target.match(speakerLabel);
     if (label) {
       speaker = label[1];
-      fr = label[2].trim();
+      target = label[2].trim();
     }
-    if (!fr && !en) continue;
-    turns.push({ en, fr, ...(speaker ? { speaker } : {}) });
+    if (!target && !en) continue;
+    turns.push({ en, target, ...(speaker ? { speaker } : {}) });
     speaker = "";
   }
   return turns;

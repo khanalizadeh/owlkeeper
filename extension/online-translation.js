@@ -1,15 +1,15 @@
 const endpoint = "https://api.mymemory.translated.net/get";
 const maximumBytes = 500;
 
-export async function translateFrench(text) {
+export async function translateToEnglish(text, language) {
   if (new TextEncoder().encode(text).length > maximumBytes) {
     throw new Error("MyMemory accepts up to 500 bytes per request. Try a shorter passage.");
   }
   const allowed = await browser.permissions.request({ data_collection: ["websiteContent"] });
-  if (!allowed) throw new Error("Online translation needs permission to send the French text to MyMemory.");
+  if (!allowed) throw new Error("Online translation needs permission to send the source text to MyMemory.");
 
   const url = new URL(endpoint);
-  url.search = new URLSearchParams({ q: text, langpair: "fr|en" });
+  url.search = new URLSearchParams({ q: text, langpair: `${studyLanguage(language)}|en` });
   let response;
   let data;
   try {

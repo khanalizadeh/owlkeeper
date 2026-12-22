@@ -16,11 +16,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 header, main { width: min(940px, calc(100% - 32px)); margin: auto; }
-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 28px 0 16px; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 28px 0 16px; }
 aside p, .source, .empty, .lesson > h2 { color: var(--muted); }
 .capture { margin: 0; font-size: .9rem; }
 a { color: var(--accent); }
-.brand { color: var(--ink); font: bold 1.6rem Georgia, serif; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font: bold 1.6rem Georgia, serif; text-decoration: none; }
 main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px; padding-bottom: 32px; }
 section, aside { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
 h1, h2 { margin: 0; font-family: Georgia, serif; line-height: 1.2; }
@@ -69,6 +69,10 @@ dialog::backdrop { background: rgb(0 0 0 / 48%); }
 .study-card dd { margin: 0 0 8px; }
 .study-card dd, .study-card p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .study-card p:empty { display: none; }
+#anki-export { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+#anki-status { margin-bottom: 0; }
+.card-selection { margin: 0 0 8px; font-size: .875rem; }
+#study-language { margin-bottom: 16px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 650px) {

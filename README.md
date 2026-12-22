@@ -1,30 +1,40 @@
 # Owlkeeper
 
-A Firefox extension for collecting English–French Duolingo sentence pairs and deciding which ones to study after the lesson.
+A Firefox extension for collecting Duolingo sentence pairs, extracting flashcards, and exporting them to Anki. Supports English paired with French, Spanish, or German.
 
 ## Try it
 
 1. In Firefox 140 or newer, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select [extension/manifest.json](extension/manifest.json). Reload any Duolingo tabs already open. Firefox removes temporary installations when it restarts. [Mozilla's installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
-2. Do a French translation lesson with the interface in English. Owlkeeper watches the rendered exercise after you submit your answer. It looks for a displayed correction or an accepted answer. If only the prompt is readable, it queues it with the other side blank. You can also highlight text and choose **Queue selection in Owlkeeper** in the right-click menu.
+2. Select your **Study language for new captures** in Owlkeeper, then do a translation lesson with the Duolingo interface in English. Owlkeeper reads displayed corrections and accepted answers. If only the prompt is readable, it queues it with the other side blank. You can also highlight text and choose **Queue selection in Owlkeeper** in the right-click menu.
 3. Open **Owlkeeper** from Firefox's Extensions menu when you're done. In the **Inbox**, edit either side, swap languages if needed, or add notes such as `apprendre à + infinitif`. Choose **Keep pair** or **Discard**. The **Kept** view holds the pairs you selected.
-4. For a missing translation, select **Find translation** to look up the filled side in the local dictionary, then click the suggestion you want. FreeDict supplies 8,505 French headwords. You can replace it by importing a UTF-8 TSV under **Offline dictionary**. Use one English–French pair per line, separated by a tab, with no header. Separate rows can give multiple translations for an entry.
-5. To study part of a pair, choose **Extract card** from **Inbox** or **Kept**. Highlight words in the English and French source boxes to fill the **English cue** and **French answer**. Edit either field and choose **Save card**. The editor stays open so you can highlight a different chunk and save another card. Open **Cards** to find each saved card and its full source pair.
+4. For a missing translation, select **Find translation** to look up the filled side offline. FreeDict supplies 8,505 French headwords. To use your own dictionary for French, Spanish, or German, select the language and import a UTF-8 TSV under **Offline dictionary**. Use English in the first column and the study language in the second, with no header.
+5. To study part of a pair, choose **Extract card** from **Inbox** or **Kept**. Highlight words in the two source boxes to fill the cue and answer. Edit either field and choose **Save card**. The editor stays open so you can extract another card. Open **Cards** to find each saved card and its full source pair.
+
+## Export saved cards to Anki
+
+1. Install or open [Anki Desktop](https://apps.ankiweb.net/) on the same computer as Firefox.
+2. In Anki Desktop, go to **Tools → Add-ons → Get Add-ons**. Enter `2055492159` to install AnkiConnect, then restart Anki. Owlkeeper uses the default local address and port, `127.0.0.1:8765`. If you've already configured an API key in AnkiConnect, enter it in Owlkeeper under **Cards → AnkiConnect settings** before loading decks. The key stays in the current Owlkeeper tab. [AnkiConnect](https://ankiweb.net/shared/info/2055492159) · [API documentation](https://github.com/ankiultimate/anki-connect/blob/master/README.md#application-interface-for-developers)
+3. Use **Create Deck** in Anki or choose a deck you already have. Keep Anki open.
+4. In Owlkeeper, open **Cards**, click **Load decks**, and allow Firefox’s permission prompt. If Anki asks whether to allow Owlkeeper’s `moz-extension://…` origin, approve it there too. Choose the deck and leave the direction on **English → study language**. Choose **Study language → English** to reverse the front and back.
+5. Select the cards you want, or click **Select all**, then **Export selected**. Owlkeeper creates its own note type automatically. In Anki, open **Browse** and search `tag:owlkeeper` to find the exported notes. The original source sentences appear below the answer.
+
+Owlkeeper keeps its saved copies. Repeating an export to the same deck in the same direction skips cards already there. If you export a French, Spanish, or German card, its original study language determines the answer and context labels, even if you have switched the capture language since saving it.
 
 ## Listening exercises
 
-- For supported **Type what you hear** and word-bank listening exercises, Owlkeeper queues the accepted French transcription or displayed correction after grading.
+- For supported **Type what you hear** and word-bank listening exercises, Owlkeeper queues the accepted transcription or displayed correction after grading.
 - With automatic capture enabled, Owlkeeper opens **View transcript** when Duolingo offers it after a listening lesson. Close the transcript and open Owlkeeper to review recognized turns in their original order. Select **Refresh** if the inbox is already open.
-- If the transcript layout is unrecognized, highlight it and choose **Import selected transcript into Owlkeeper**, or paste it into **Import listening transcript**. Check that each speaker turn is on its own line, then select **Queue dialogue turns**. For French-only turns, highlight a French chunk and select **Find English cue** to look for an exact dictionary match, or enter your own cue.
+- If the transcript layout is unrecognized, highlight it and choose **Import selected transcript into Owlkeeper**, or paste it into **Import listening transcript**. Check that each speaker turn is on its own line, then select **Queue dialogue turns**. For turns without English, highlight a chunk and select **Find English cue** for dictionary lookup or **Translate online**. Choose your study language before a Radio lesson if the transcript has no language markers.
 
 ## Online translation
 
-Select **Translate online** when the English field or cue is blank. After you allow the optional Firefox permission, Owlkeeper sends the French field to MyMemory and fills the English field for you to review. Each click sends one French passage. MyMemory accepts anonymous requests up to 500 UTF-8 bytes per passage and 5,000 characters per day. You can revoke the permission in Firefox’s Add-ons Manager. [MyMemory API](https://mymemory.translated.net/doc/spec.php) · [Usage limits](https://mymemory.translated.net/doc/usagelimits.php)
+Select **Translate online** when the English field or cue is blank. After you allow the optional Firefox permission, Owlkeeper sends the source text to MyMemory and fills the English field for you to review. Each click sends one passage. MyMemory accepts anonymous requests up to 500 UTF-8 bytes per passage and 5,000 characters per day. You can revoke the permission in Firefox’s Add-ons Manager. [MyMemory API](https://mymemory.translated.net/doc/spec.php) · [Usage limits](https://mymemory.translated.net/doc/usagelimits.php)
 
 ## Scope
 
-- The collector targets visible translation and transcription exercises on Duolingo lesson and practice pages. Its coverage depends on the rendered markup. Other exercise types and unusual layouts may require manual capture. When the source language is unclear, the inbox proposes French and asks you to verify the order.
+- The collector targets visible translation and transcription exercises on Duolingo lesson and practice pages. Its coverage depends on the rendered markup. Other exercise types and unusual layouts may require manual capture. When the source language is unclear, the inbox uses the selected study language and asks you to verify the order.
 - Dictionary lookup matches whole entries, including phrases if the dictionary contains them. It does not generate sentence translations or infer conjugations.
-- The review inbox, kept pairs, extracted cards, and dictionary are stored in Firefox. Capture and dictionary lookup run locally. Only an explicit online translation request sends French text to MyMemory. Automatic capture can be paused from Owlkeeper. Anki transfer, note type, and deck configuration are deferred until the review workflow has been tried.
+- The review inbox, kept pairs, extracted cards, and dictionary are stored in Firefox. Capture and dictionary lookup run locally. Online translation sends the requested passage to MyMemory. Anki export sends selected cards to AnkiConnect on this computer.
 
 ## Development
 

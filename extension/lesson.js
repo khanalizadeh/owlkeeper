@@ -14,7 +14,7 @@ function language(element) {
   const tagged = element?.closest("[lang]");
   if (!tagged || tagged === document.documentElement || tagged === document.body) return "";
   const code = tagged.lang.toLowerCase().split("-")[0];
-  return code === "en" || code === "fr" ? code : "";
+  return code === "en" || Object.hasOwn(studyLanguages, code) ? code : "";
 }
 
 function findPrompt(challenge) {
@@ -110,32 +110,34 @@ async function capture() {
     return;
   }
   exercise = current;
+  const currentLesson = lesson;
   const header = text(challenge.querySelector('[data-test="challenge-header"]'));
-  const target = answer.lang || (/\b(?:in|into) English\b/i.test(header) ? "en"
-    : /\b(?:in|into) French\b/i.test(header) ? "fr" : "");
-  const originalLanguage = language(prompt) || (target === "en" ? "fr" : target === "fr" ? "en" : "");
-  const pair = {
-    original: isListening ? answer.value : original,
-    translation: isListening ? "" : answer.value,
-    originalLanguage: isListening ? "fr" : originalLanguage,
-    source: isListening ? "Listening transcription" : answer.source,
-    lesson: lesson.startedAt,
-    createdAt: Date.now(),
-  };
-
-  const captured = lesson.captured;
-  const signature = JSON.stringify([pair.original, pair.translation, pair.originalLanguage]);
-  if (captured.has(signature)) return;
-  captured.add(signature);
+  const headerLanguage = Object.entries(studyLanguages).find(([, name]) =>
+    new RegExp(`\\b(?:in|into) ${name}\\b`, "i").test(header))?.[0];
+  const promptLanguage = language(prompt);
+  const target = answer.lang || headerLanguage || (/\b(?:in|into) English\b/i.test(header) ? "en" : "");
+  let signature;
   try {
-    const stored = await browser.storage.local.get("captureEnabled");
-    if (stored.captureEnabled !== false) {
-      await browser.storage.local.set({ [`pair:${crypto.randomUUID()}`]: pair });
-    } else {
-      captured.delete(signature);
-    }
+    const { captureEnabled, captureLanguage } = await browser.storage.local.get(["captureEnabled", "captureLanguage"]);
+    if (captureEnabled === false) return;
+    const studyCode = [promptLanguage, target].find((code) => Object.hasOwn(studyLanguages, code))
+      || studyLanguage(captureLanguage);
+    const originalLanguage = promptLanguage || (target === "en" ? studyCode : target ? "en" : "");
+    const pair = {
+      original: isListening ? answer.value : original,
+      translation: isListening ? "" : answer.value,
+      originalLanguage: isListening ? studyCode : originalLanguage,
+      language: studyCode,
+      source: isListening ? "Listening transcription" : answer.source,
+      lesson: currentLesson.startedAt,
+      createdAt: Date.now(),
+    };
+    signature = JSON.stringify([pair.original, pair.translation, pair.originalLanguage, studyCode]);
+    if (currentLesson.captured.has(signature)) return;
+    currentLesson.captured.add(signature);
+    await browser.storage.local.set({ [`pair:${crypto.randomUUID()}`]: pair });
   } catch (error) {
-    captured.delete(signature);
+    if (signature) currentLesson.captured.delete(signature);
     if (exercise === current) exercise = undefined;
     console.warn("Owlkeeper could not save this exercise", error);
   }

@@ -28,17 +28,19 @@ browser.menus.onClicked.addListener(async (info, tab) => {
     }
   }
   if (!prompt) return;
+  const { captureLanguage } = await browser.storage.local.get("captureLanguage");
+  const language = studyLanguage(captureLanguage);
 
   if (info.menuItemId === transcriptMenu) {
     const id = crypto.randomUUID();
-    await browser.storage.session.set({ [id]: prompt });
+    await browser.storage.session.set({ [id]: { text: prompt, language } });
     await browser.tabs.create({ url: browser.runtime.getURL(`editor.html?transcript=${id}`) });
     return;
   }
 
   const key = `pair:${crypto.randomUUID()}`;
   await browser.storage.local.set({
-    [key]: { original: prompt, source: "Selection", createdAt: Date.now() },
+    [key]: { original: prompt, language, source: "Selection", createdAt: Date.now() },
   });
 });
 

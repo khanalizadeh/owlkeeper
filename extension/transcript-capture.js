@@ -31,6 +31,7 @@ let observedTranscript;
 let transcriptWrites = Promise.resolve();
 let transcriptOpening;
 let transcriptCaptureEnabled = false;
+let transcriptLanguage = "fr";
 let transcriptResultOpened = false;
 let transcriptResultReset;
 
@@ -66,7 +67,7 @@ function findTranscriptPanel() {
     const region = heading.closest('section, [role="region"]');
     if (region) return region;
     const next = heading.nextElementSibling;
-    if (next && visibleTranscriptElement(next) && next.querySelector('p, li, [lang|="fr"]')) return next;
+    if (next && visibleTranscriptElement(next) && next.querySelector('p, li, [lang]')) return next;
   }
   if (transcriptOpening && Date.now() < transcriptOpening.expiresAt) {
     const dialogs = [...document.querySelectorAll('dialog, [role="dialog"]')]
@@ -145,28 +146,28 @@ function readTranscriptTurn(row) {
       })
       .map(transcriptText).join(" ").trim();
   };
-  const frenchText = row.querySelector('[data-test="transcript-text"], [data-test$="-transcript-text"]');
+  const targetText = row.querySelector('[data-test="transcript-text"], [data-test$="-transcript-text"]');
   const englishText = row.querySelector('[data-test="transcript-translation"], [data-test$="-transcript-translation"]');
-  const french = tagged("fr") || (frenchText && visibleTranscriptElement(frenchText) ? transcriptText(frenchText) : "");
-  if (!french && row.lang && !/^fr(?:-|$)/i.test(row.lang)) return null;
+  const studyText = tagged(transcriptLanguage) || (targetText && visibleTranscriptElement(targetText) ? transcriptText(targetText) : "");
+  if (!studyText && row.lang && row.lang.toLowerCase().split("-")[0] !== transcriptLanguage) return null;
   const en = tagged("en") || (englishText && visibleTranscriptElement(englishText) ? transcriptText(englishText) : "");
-  let fr = french || (en ? "" : transcriptText(row));
-  if (speakerNode && !french && fr.startsWith(speaker)) {
-    fr = fr.slice(speaker.length).replace(/^\s*:?\s*/, "");
+  let target = studyText || (en ? "" : transcriptText(row));
+  if (speakerNode && !studyText && target.startsWith(speaker)) {
+    target = target.slice(speaker.length).replace(/^\s*:?\s*/, "");
   }
-  const label = fr.match(/^([\p{Lu}][\p{L}\p{M}.’'-]*(?: +[\p{L}\p{M}.’'-]+){0,2}):\s+(.+)$/u);
-  if (!speaker && label) [, speaker, fr] = label;
-  if (!fr || transcriptTitle.test(fr) || /^(?:continue|done|close|back|view transcript|play audio)$/i.test(fr)) return null;
-  return { en, fr, speaker };
+  const label = target.match(/^([\p{Lu}][\p{L}\p{M}.’'-]*(?: +[\p{L}\p{M}.’'-]+){0,2}):\s+(.+)$/u);
+  if (!speaker && label) [, speaker, target] = label;
+  if (!target || transcriptTitle.test(target) || /^(?:continue|done|close|back|view transcript|play audio)$/i.test(target)) return null;
+  return { en, target, speaker };
 }
 
 function readVisibleTranscript(panel) {
   const radioBubbles = [...panel.querySelectorAll(`:scope > ${radioTurn}`)].filter(visibleTranscriptElement);
   if (radioBubbles.length) {
-    return radioBubbles.map(transcriptText).filter(Boolean).map((fr) => ({ en: "", fr, speaker: "" }));
+    return radioBubbles.map(transcriptText).filter(Boolean).map((target) => ({ en: "", target, speaker: "" }));
   }
 
-  for (const selector of [transcriptTurns, 'p, li, [role="listitem"]', '[lang|="fr"]', 'div:not(:has(div, p, ul, ol))']) {
+  for (const selector of [transcriptTurns, 'p, li, [role="listitem"]', `[lang|="${transcriptLanguage}"]`, 'div:not(:has(div, p, ul, ol))']) {
     const rows = [...panel.querySelectorAll(selector)].filter((element) => visibleTranscriptElement(element)
       && !panel.contains(element.parentElement.closest(selector)));
     const turns = rows.map(readTranscriptTurn).filter(Boolean);
@@ -176,7 +177,7 @@ function readVisibleTranscript(panel) {
 }
 
 async function saveVisibleTranscript(snapshot) {
-  const matching = savedTranscripts.find((previous) => previous.path === snapshot.path
+  const matching = savedTranscripts.find((previous) => previous.path === snapshot.path && previous.language === snapshot.language
     && previous.lines.slice(0, snapshot.lines.length).every((line, index) => line === snapshot.lines[index]));
   if (matching && matching.lines.length >= snapshot.lines.length) return;
   try {
@@ -184,13 +185,13 @@ async function saveVisibleTranscript(snapshot) {
     if (captureEnabled === false) return;
 
     const group = matching || {
-      path: snapshot.path, lines: [], id: crypto.randomUUID(), createdAt: Date.now(),
+      path: snapshot.path, language: snapshot.language, lines: [], id: crypto.randomUUID(), createdAt: Date.now(),
     };
     const offset = group.lines.length;
-    const entries = Object.fromEntries(snapshot.turns.slice(offset).map(({ en, fr, speaker }, index) => {
+    const entries = Object.fromEntries(snapshot.turns.slice(offset).map(({ en, target, speaker }, index) => {
       const turn = index + offset + 1;
       return [`pair:${crypto.randomUUID()}`, {
-        en, fr, transcript: group.id, createdAt: group.createdAt, turn,
+        en, target, language: group.language, transcript: group.id, createdAt: group.createdAt, turn,
         source: speaker ? `Turn ${turn} · ${speaker}` : `Turn ${turn}`,
       }];
     }));
@@ -218,10 +219,10 @@ function observeTranscript(panel) {
   }
   const lines = turns.map((turn) => JSON.stringify(turn));
   const path = location.pathname + location.search;
-  const signature = JSON.stringify([path, lines]);
+  const signature = JSON.stringify([path, transcriptLanguage, lines]);
   if (observedTranscript === signature) return;
   observedTranscript = signature;
-  pendingTranscript = { path, lines, turns };
+  pendingTranscript = { path, language: transcriptLanguage, lines, turns };
   clearTimeout(transcriptTimer);
   // Allow the transcript to finish rendering before writing a batch of turns.
   transcriptTimer = setTimeout(flushPendingTranscript, 250);
@@ -240,14 +241,16 @@ function captureVisibleTranscript() {
   maybeOpenTranscript(panel);
 }
 
-browser.storage.local.get("captureEnabled").then(({ captureEnabled }) => {
+browser.storage.local.get(["captureEnabled", "captureLanguage"]).then(({ captureEnabled, captureLanguage }) => {
   transcriptCaptureEnabled = captureEnabled !== false;
+  transcriptLanguage = studyLanguage(captureLanguage);
   captureVisibleTranscript();
 }).catch((error) => console.warn("Owlkeeper could not read transcript capture settings", error));
 
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !changes.captureEnabled) return;
-  transcriptCaptureEnabled = changes.captureEnabled.newValue !== false;
+  if (area !== "local" || (!changes.captureEnabled && !changes.captureLanguage)) return;
+  if (changes.captureEnabled) transcriptCaptureEnabled = changes.captureEnabled.newValue !== false;
+  if (changes.captureLanguage) transcriptLanguage = studyLanguage(changes.captureLanguage.newValue);
   clearTimeout(transcriptTimer);
   pendingTranscript = undefined;
   observedTranscript = undefined;
