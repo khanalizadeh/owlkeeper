@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Owlkeeper",
-  "version": "0.1.0",
-  "description": "Collect Duolingo sentence pairs locally and review them after your lesson.",
+  "version": "0.2.0",
+  "description": "A little owl that gathers Duolingo phrases and tucks them into your Anki deck before they fly away.",
   "homepage_url": "https://github.com/khanalizadeh/owlkeeper",
   "icons": {
     "32": "icons/owlkeeper-32.png",

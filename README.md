@@ -2,6 +2,12 @@
 
 A Firefox extension for collecting Duolingo sentence pairs, extracting flashcards, and exporting them to Anki. Supports English paired with French, Spanish, or German.
 
+## Permanent Firefox installation
+
+Firefox requires a Mozilla-signed XPI for permanent installation. To sign this extension for personal use, zip the contents of `extension/` with `manifest.json` at the archive root. Sign in to [Mozilla’s Add-ons Developer Hub](https://addons.mozilla.org/developers/) and submit it using **On your own** for unlisted distribution. After Mozilla signs it, download the XPI and open **Add-ons and themes → gear menu → Install Add-on From File** in Firefox. Keep the existing add-on ID when signing updates. [Submit an add-on](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/) · [Install a signed XPI](https://extensionworkshop.com/documentation/publish/install-self-distributed/)
+
+Owlkeeper’s [privacy notice](extension/PRIVACY.md) describes local storage, optional online translation, and local Anki export.
+
 ## Try it
 
 1. In Firefox 140 or newer, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select [extension/manifest.json](extension/manifest.json). Reload any Duolingo tabs already open. Firefox removes temporary installations when it restarts. [Mozilla's installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
