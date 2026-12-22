@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Owlkeeper",
+  "version": "0.1.0",
+  "description": "Collect Duolingo sentence pairs locally and review them after your lesson.",
+  "homepage_url": "https://github.com/khanalizadeh/owlkeeper",
+  "permissions": ["menus", "storage"],
+  "background": { "scripts": ["capture.js"] },
+  "content_scripts": [
+    { "matches": ["https://*.duolingo.com/*"], "js": ["transcript-capture.js", "lesson.js"] }
+  ],
+  "action": { "default_title": "Open Owlkeeper" },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "owlkeeper@khanalizadeh.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"],
+        "optional": ["websiteContent"]
+      }
+    }
+  }
+}
